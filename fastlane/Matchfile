@@ -1,0 +1,6 @@
+# Placeholder for code signing via match
+# Uncomment and configure when real signing is needed
+# git_url(ENV["MATCH_GIT_URL"])
+# storage_mode("git")
+# type("appstore")
+# app_identifier("com.jesannhybrid.app")

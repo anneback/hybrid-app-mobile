@@ -17,6 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@capacitor/android": "8.4.0",
     "@capacitor/core": "8.4.0"
   },
   "devDependencies": {

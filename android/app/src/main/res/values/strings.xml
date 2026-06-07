@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">jesann-hybrid</string>
+    <string name="title_activity_main">jesann-hybrid</string>
+    <string name="package_name">com.jesannhybrid.app</string>
+    <string name="custom_url_scheme">com.jesannhybrid.app</string>
+</resources>

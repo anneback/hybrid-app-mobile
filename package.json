@@ -11,20 +11,34 @@
     "cap": "cap",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "dependencies": {
     "@capacitor/core": "8.4.0"
   },
   "devDependencies": {
     "@capacitor/cli": "8.4.0",
+    "@commitlint/cli": "21.0.2",
+    "@commitlint/config-conventional": "21.0.2",
     "@eslint/js": "10.0.1",
     "@typescript-eslint/eslint-plugin": "8.60.1",
     "@typescript-eslint/parser": "8.60.1",
     "eslint": "10.4.1",
     "eslint-config-prettier": "10.1.8",
     "globals": "17.6.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.0.7",
     "prettier": "3.8.3",
     "typescript": "6.0.3"
+  },
+  "lint-staged": {
+    "*.{js,mjs,ts}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,md,css,html,yaml,yml}": [
+      "prettier --write"
+    ]
   }
 }

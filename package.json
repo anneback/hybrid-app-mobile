@@ -1,0 +1,20 @@
+{
+  "name": "jesann-hybrid-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "stage": "node scripts/stage-webapp.mjs",
+    "build": "echo 'use fastlane — see README'",
+    "cap": "cap"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.4.0",
+    "typescript": "6.0.3"
+  }
+}

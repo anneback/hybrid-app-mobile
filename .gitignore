@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Staging target (rebuilt from webapp tarball)
+www/
+
+# Local dev cache
+.dev-cache/
+
+# Build artifacts
+*.ipa
+*.aab
+*.apk
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+
+# Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Env / local config
+.env
+.env.local
+.npmrc.local

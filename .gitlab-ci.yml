@@ -1,0 +1,145 @@
+default:
+  image: node:20-bookworm-slim
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store/
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@9.15.0 --activate
+    - pnpm config set store-dir .pnpm-store
+    - pnpm install --frozen-lockfile
+
+stages:
+  - lint
+  - prepare
+  - install
+  - stage
+  - sync
+  - build
+  - submit
+
+# ─── lint stage ────────────────────────────────────────────────
+.lint:
+  stage: lint
+  needs: []
+
+eslint:
+  extends: .lint
+  script:
+    - pnpm lint
+
+prettier:
+  extends: .lint
+  script:
+    - pnpm format:check
+
+commitlint:
+  extends: .lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - pnpm exec commitlint --from "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --to "$CI_COMMIT_SHA"
+
+test:
+  extends: .lint
+  script:
+    - pnpm test
+
+# ─── prepare stage ─────────────────────────────────────────────
+resolve-webapp-version:
+  stage: prepare
+  needs: [eslint, prettier, test]
+  script:
+    - |
+      if [ -n "$WEBAPP_VERSION" ]; then
+        echo "Override: WEBAPP_VERSION=$WEBAPP_VERSION"
+      else
+        WEBAPP_VERSION=$(node -e "console.log(require('./package.json').dependencies['@jesann-hybrid/webapp'])")
+        echo "Pinned: WEBAPP_VERSION=$WEBAPP_VERSION"
+      fi
+      echo "WEBAPP_VERSION=$WEBAPP_VERSION" >> build.env
+  artifacts:
+    reports:
+      dotenv: build.env
+
+# ─── install stage ─────────────────────────────────────────────
+install-webapp:
+  stage: install
+  needs: [resolve-webapp-version]
+  script:
+    - echo "Installing @jesann-hybrid/webapp@$WEBAPP_VERSION"
+    - |
+      if [ "$WEBAPP_VERSION" != "$(node -e "console.log(require('./package.json').dependencies['@jesann-hybrid/webapp'] || '')")" ]; then
+        echo "Override install..."
+        pnpm add @jesann-hybrid/webapp@$WEBAPP_VERSION --no-save
+      fi
+    - ls node_modules/@jesann-hybrid/webapp/dist/
+  artifacts:
+    paths:
+      - node_modules/@jesann-hybrid/webapp/
+
+# ─── stage ─────────────────────────────────────────────────────
+stage-webapp:
+  stage: stage
+  needs: [install-webapp]
+  script:
+    - node scripts/stage-webapp.mjs
+  artifacts:
+    paths:
+      - www/
+
+# ─── sync ──────────────────────────────────────────────────────
+cap-sync:
+  stage: sync
+  needs: [stage-webapp]
+  script:
+    - pnpm exec cap sync
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+
+# ─── build (tag pipelines only) ───────────────────────────────
+build-ios:
+  stage: build
+  needs: [cap-sync]
+  tags: [saas-macos-medium-m2]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+  script:
+    - cd ios/App && pod install
+    - fastlane ios build
+  artifacts:
+    paths:
+      - ios/App/build/
+
+build-android:
+  stage: build
+  needs: [cap-sync]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+  script:
+    - fastlane android build
+  artifacts:
+    paths:
+      - android/app/build/outputs/
+
+# ─── submit (manual gate, tag pipelines only) ──────────────────
+submit-ios:
+  stage: submit
+  needs: [build-ios]
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+  script:
+    - fastlane ios submit
+
+submit-android:
+  stage: submit
+  needs: [build-android]
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+  script:
+    - fastlane android submit
